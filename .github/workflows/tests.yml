@@ -19,7 +19,7 @@ jobs:
     strategy:
       matrix:
         php-version: ['8.5.12']
-        laravel-version: ['12.70.0', '^12.70.0']
+        laravel-version: ['12.71.0', '^12.71.0']
     
     name: PHP ${{ matrix.php-version }} - Laravel ${{ matrix.laravel-version }}
     

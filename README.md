@@ -56,7 +56,7 @@ through OAuth. These official product screenshots show the hosted experience.
 
 - [PHP](https://php.net) ^8.5.12
 - [Composer](https://getcomposer.org) >= 2.0
-- Laravel/Illuminate ^12.70.0. SDK 2 targets the coordinated Auth/Kshop upgrade; CI tests the minimum and current supported Laravel 12 versions.
+- Laravel/Illuminate ^12.71.0. SDK 2 targets the coordinated Auth/Kshop upgrade; CI tests the minimum and current supported Laravel 12 versions.
 - Users.au OAuth application credentials
 
 ## Installation
@@ -348,7 +348,7 @@ Run `composer require users-au/laravel-client`, publish the package assets with 
 
 ### Which Laravel and PHP versions are supported?
 
-PHP ^8.5.12 and Laravel/Illuminate ^12.70.0. See [Requirements](#requirements).
+PHP ^8.5.12 and Laravel/Illuminate ^12.71.0. See [Requirements](#requirements).
 
 ### Which OAuth scopes does the client request?
 

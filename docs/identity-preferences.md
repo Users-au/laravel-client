@@ -25,7 +25,7 @@ $saved = $client->updateProfile($user, ['phone_number' => '+61400000000'], $prof
 
 `ProfileException` uses the same status rules as preferences, plus 422 with `$exception->errors` (one message per field, for example a field the tenant does not let users edit). On 409 nothing was saved and `$exception->profile` is the current profile. A changed phone number comes back with `phone_number_verified: false`. An application with a second Users.au client passes its settings: `new IdentityClient(['host' => ..., 'client_id' => ..., 'client_secret' => ...])`.
 
-The local user model must provide usersau_id, usersau_access_token and usersau_refresh_token. Host and refresh credentials come only from services.usersau.host/client_id/client_secret. Keep credentials hidden from model serialization. SDK 2 requires PHP ^8.5.12 and Laravel/Illuminate ^12.70.0, matching Auth and Kshop. Older framework versions are outside its supported runtime.
+The local user model must provide usersau_id, usersau_access_token and usersau_refresh_token. Host and refresh credentials come only from services.usersau.host/client_id/client_secret. Keep credentials hidden from model serialization. SDK 2 requires PHP ^8.5.12 and Laravel/Illuminate ^12.71.0, matching Auth and Kshop. Older framework versions are outside its supported runtime.
 
 The provider exposes GET/PATCH `/api/interface-preferences`; PATCH accepts only locale, timezone, theme and expected_version. Locale uses language tags, timezone uses IANA identifiers, theme is light/dark/system. Read needs preferences:read, write needs preferences:write. These scopes do not grant profile/email/verification edits. `urn:usersau:preferences` contains the same snapshot in UserInfo when authorized.
 

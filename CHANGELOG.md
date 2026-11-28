@@ -5,12 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.0] - 2026-11-28
 
 ### Added
 
 - `IdentityClient::fetchProfile()` and `updateProfile()` read and change the name, given/family name and phone a user keeps on Users.au (`/api/identity-profile`, scopes `profile` and `profile:write`), with the same subject validation, single token refresh and version check as preferences. `ProfileException` carries the current profile on 409 and per-field messages on 422. Needs the Auth profile sync API.
 - `new IdentityClient($credentials)` takes the Users.au host and OAuth client to use, for applications with a second client (for example customer sign-in). Without it the client reads `services.usersau` as before.
+
+### Changed
+
+- Require Laravel/Illuminate ^12.71.0. Laravel 12.70 and earlier are affected by security advisory PKSA-yxbx-3c9s-cjt9, and Composer no longer installs them by default, so CI could not test the old minimum.
 
 ## [3.0.0] - 2026-11-09
 
