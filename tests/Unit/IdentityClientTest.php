@@ -5,6 +5,7 @@ namespace Usersau\UsersauLaravelClient\Test\Unit;
 use Illuminate\Support\Facades\Http;
 use Usersau\UsersauLaravelClient\Identity\IdentityClient;
 use Usersau\UsersauLaravelClient\Identity\PreferencesException;
+use Usersau\UsersauLaravelClient\Identity\ProfileException;
 use Usersau\UsersauLaravelClient\Identity\UserProfile;
 use Usersau\UsersauLaravelClient\Test\TestCase;
 use Usersau\UsersauLaravelClient\Test\TestUser;
@@ -99,5 +100,89 @@ class IdentityClientTest extends TestCase
             $this->assertSame('preferences_reauthorization_required', $exception->getMessage());
         }
         Http::assertSentCount(1);
+    }
+
+    private function profile(int $version = 1, array $overrides = []): array
+    {
+        return array_merge(['sub' => 'subject-1', 'name' => 'Jane Doe', 'given_name' => 'Jane', 'family_name' => 'Doe', 'phone_number' => '+61400000000', 'phone_number_verified' => false, 'version' => $version], $overrides);
+    }
+
+    public function test_profile_fetch_and_update_send_only_profile_fields_with_the_version(): void
+    {
+        Http::fake(['localhost/api/identity-profile' => Http::response($this->profile())]);
+        $user = $this->user();
+        $client = new IdentityClient();
+        $this->assertSame('+61400000000', $client->fetchProfile($user)['phone_number']);
+        $saved = $client->updateProfile($user, ['name' => 'Jane Doe', 'phone_number' => '+61400000000', 'email' => 'x@example.test', 'phone_number_verified' => true], 3);
+        $this->assertSame(1, $saved['version']);
+        Http::assertSent(fn ($request) => $request->method() === 'PATCH' && $request->url() === 'http://localhost/api/identity-profile'
+            && $request->hasHeader('Authorization', 'Bearer access')
+            && $request->data() === ['name' => 'Jane Doe', 'phone_number' => '+61400000000', 'expected_version' => 3]);
+    }
+
+    public function test_profile_conflicts_carry_the_current_profile_and_refusals_carry_field_messages(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['error' => 'profile_conflict', 'profile' => $this->profile(4, ['name' => 'Changed elsewhere'])], 409)
+            ->push(['message' => 'invalid', 'errors' => ['phone_number' => ['This field is managed by your administrator.']]], 422)]);
+        $client = new IdentityClient();
+        $user = $this->user();
+
+        try {
+            $client->updateProfile($user, ['name' => 'Mine'], 1);
+            $this->fail('Expected a conflict.');
+        } catch (ProfileException $exception) {
+            $this->assertSame([409, 'Changed elsewhere', 4], [$exception->status, $exception->profile['name'], $exception->profile['version']]);
+        }
+
+        try {
+            $client->updateProfile($user, ['phone_number' => '+61411111111'], 4);
+            $this->fail('Expected a refusal.');
+        } catch (ProfileException $exception) {
+            $this->assertSame(422, $exception->status);
+            $this->assertSame(['phone_number' => 'This field is managed by your administrator.'], $exception->errors);
+        }
+    }
+
+    public function test_profiles_for_another_subject_or_with_bad_values_are_rejected(): void
+    {
+        $user = $this->user();
+        $bads = [['sub' => 'other'], ['phone_number' => '0400 000 000'], ['version' => '1'], ['phone_number_verified' => 'yes']];
+        $sequence = Http::sequence();
+        foreach ($bads as $bad) {
+            $sequence->push($this->profile(1, $bad));
+        }
+        Http::fake(['*' => $sequence]);
+        foreach ($bads as $bad) {
+            try {
+                (new IdentityClient())->fetchProfile($user);
+                $this->fail('Expected a rejection for '.json_encode($bad));
+            } catch (ProfileException $exception) {
+                $this->assertSame(502, $exception->status);
+            }
+        }
+    }
+
+    public function test_an_expired_token_refreshes_once_with_the_client_given_to_the_constructor(): void
+    {
+        config(['services.usersau.client_id' => 'staff-client']);
+        Http::fake([
+            'https://customers.example/api/identity-profile' => Http::sequence()->push([], 401)->push($this->profile()),
+            'https://customers.example/oauth/token' => Http::response(['access_token' => 'new-access', 'refresh_token' => 'new-refresh']),
+        ]);
+        $user = $this->user();
+        $client = new IdentityClient(['host' => 'https://customers.example', 'client_id' => 'customer-client', 'client_secret' => 'secret']);
+
+        $this->assertSame('Jane Doe', $client->fetchProfile($user)['name']);
+        $this->assertSame('new-access', $user->fresh()->usersau_access_token);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/oauth/token') && $request['client_id'] === 'customer-client' && $request['grant_type'] === 'refresh_token');
+    }
+
+    public function test_a_missing_token_means_signing_in_again(): void
+    {
+        $user = $this->user();
+        $user->forceFill(['usersau_access_token' => null])->save();
+        $this->expectExceptionObject(new ProfileException(401));
+        (new IdentityClient())->fetchProfile($user);
     }
 }
