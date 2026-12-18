@@ -20,6 +20,7 @@ class UsersauLaravelClientServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/usersau.php', 'usersau');
+        $this->app->scoped(Management\UserManagementClient::class);
         $this->app->bind(\Usersau\UsersauLaravelClient\Contracts\AuthContextProvider::class, function ($app) {
             return $app->make(config('usersau.context_provider', \Usersau\UsersauLaravelClient\OAuth\ConfiguredAuthContextProvider::class));
         });
