@@ -19,7 +19,8 @@ jobs:
     strategy:
       matrix:
         php-version: ['8.5.12']
-        laravel-version: ['12.71.0', '^12.71.0']
+        # Exercise the first currently patched release and the latest resolved 12.x.
+        laravel-version: ['12.77.0', '^12.71.0']
     
     name: PHP ${{ matrix.php-version }} - Laravel ${{ matrix.laravel-version }}
     
@@ -46,7 +47,7 @@ jobs:
     
     - name: Install dependencies
       run: |
-        composer require "illuminate/support:${{ matrix.laravel-version }}" "illuminate/routing:${{ matrix.laravel-version }}" "illuminate/contracts:${{ matrix.laravel-version }}" "illuminate/database:${{ matrix.laravel-version }}" --no-interaction --no-update
+        composer require --dev "laravel/framework:${{ matrix.laravel-version }}" --no-interaction --no-update
         composer update --prefer-dist --no-interaction --no-progress
     
     - name: Create build directories
