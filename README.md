@@ -14,8 +14,11 @@ Add Users.au OAuth routes, synchronize users into your application's model,
 and connect account management and coordinated sign-out.
 
 ```bash
-composer require users-au/laravel-client
+composer config repositories.usersau-laravel vcs https://github.com/Users-au/laravel-client
+composer require users-au/laravel-client:^3.3
 ```
+
+Packagist can lag behind the GitHub releases, so add the repository as shown.
 
 | 🔐 OAuth routes | 👤 Local users | 🎨 Your application |
 | --- | --- | --- |
@@ -127,8 +130,9 @@ USERSAU_REDIRECT_URI="https://yourdomain.com/auth/usersau/callback"
 USERSAU_HOST="https://auth.yourdomain.com"
 ```
 
-The current login controller requests `openid`, `profile` and `email` scopes.
-Confirm those names are supported by your OAuth registration. Scope requirements
+The login controller requests the scopes in `usersau.scopes`, by default `openid`,
+`profile`, `email`, `preferences:read` and `preferences:write`. Remove the ones your
+application does not use. Scope requirements
 can differ between registrations; inspect the generated authorization request
 when diagnosing `invalid_scope`.
 
@@ -352,7 +356,7 @@ PHP ^8.5.12 and Laravel/Illuminate ^12.71.0. See [Requirements](#requirements).
 
 ### Which OAuth scopes does the client request?
 
-The current login controller requests the `openid`, `profile` and `email` scopes. Confirm they are supported by your OAuth registration, and inspect the generated authorization request when diagnosing `invalid_scope`.
+The scopes in `usersau.scopes`, by default `openid`, `profile`, `email`, `preferences:read` and `preferences:write`. Remove the ones your application does not use, and inspect the generated authorization request when diagnosing `invalid_scope`.
 
 ### How do I fix the "Invalid State Exception"?
 
