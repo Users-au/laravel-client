@@ -460,4 +460,29 @@ $page = $users->listUsers(['status' => 'active', 'limit' => 25]);
 $created = $users->inviteUser(['name' => 'Sam Lee', 'email' => 'sam@example.com']);
 ```
 
-Use the returned `next_cursor` to get the next page. The client also exposes `getUser`, `updateUser`, `blockUser`, `unblockUser`, `resendInvitation`, `listSignIns` (a user's sign-ins, newest first, paged like `listUsers`), `signOutUser` (ends their Users.au sessions and tokens without blocking, needs `users:block`), and `deleteUser` (permanent, needs `users:delete`). Check `invitation_status` after creation. Keep the returned ID if email delivery fails so your application can resend the invitation. Each call obtains only the scope it needs. Failed requests throw `UserManagementException` with an HTTP status and any available error code, retry delay or invitation status. Check your own staff permissions before calling these methods from an HTTP route. [User Management API reference](https://docs.users.au/guide/api-reference#user-management)
+| Method | API call | Permission |
+| --- | --- | --- |
+| `listUsers(['search' => ..., 'status' => ..., 'limit' => ..., 'cursor' => ...])` | `GET /api/management/v1/users` | `users:read` |
+| `getUser($id)` | `GET /api/management/v1/users/{id}` | `users:read` |
+| `listSignIns($id, ['limit' => ..., 'cursor' => ...])` | `GET /api/management/v1/users/{id}/sign-ins` | `users:read` |
+| `updateUser($id, ['name' => ..., 'email' => ..., 'profile' => [...]])` | `PATCH /api/management/v1/users/{id}` | `users:write` |
+| `blockUser($id)` / `unblockUser($id)` | `POST /api/management/v1/users/{id}/block` / `unblock` | `users:block` |
+| `signOutUser($id)` | `DELETE /api/management/v1/users/{id}/sessions` | `users:block` |
+| `inviteUser(['name' => ..., 'email' => ...])` | `POST /api/management/v1/users` | `users:invite` |
+| `resendInvitation($id)` | `POST /api/management/v1/users/{id}/invitations` | `users:invite` |
+| `deleteUser($id)` | `DELETE /api/management/v1/users/{id}` | `users:delete` |
+
+```php
+// Recent sign-ins, newest first
+$signIns = $users->listSignIns($created['id'], ['limit' => 20])['data'];
+
+// Sign the user out of every browser and app; they can sign in again
+$users->signOutUser($created['id']);
+
+// Delete the account permanently
+$users->deleteUser($created['id']);
+```
+
+`signOutUser` and `deleteUser` revoke the user's Users.au sessions and tokens, but not sessions kept by your own application. `deleteUser` cannot be undone.
+
+Use the returned `next_cursor` to get the next page of users or sign-ins. Check `invitation_status` after creation. Keep the returned ID if email delivery fails so your application can resend the invitation. Each call obtains only the scope it needs. Failed requests throw `UserManagementException` with an HTTP status and any available error code, retry delay or invitation status. Check your own staff permissions before calling these methods from an HTTP route. [User Management API reference](https://docs.users.au/guide/api-reference#user-management)
