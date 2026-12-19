@@ -57,6 +57,29 @@ class UserManagementClient
         $this->request('users:block', 'POST', $this->userPath($id) . '/unblock', 204);
     }
 
+    /** Ends the user's Users.au sessions and revokes their tokens without blocking them. */
+    public function signOutUser(string $id): void
+    {
+        $this->request('users:block', 'DELETE', $this->userPath($id) . '/sessions', 204);
+    }
+
+    /** Deletes the user permanently. This cannot be undone. */
+    public function deleteUser(string $id): void
+    {
+        $this->request('users:delete', 'DELETE', $this->userPath($id), 204);
+    }
+
+    /**
+     * The user's sign-ins and failed sign-in attempts, newest first.
+     *
+     * @param array{limit?: int, cursor?: string} $options
+     * @return array{data: list<array<string, mixed>>, next_cursor: ?string}
+     */
+    public function listSignIns(string $id, array $options = []): array
+    {
+        return $this->request('users:read', 'GET', $this->userPath($id) . '/sign-ins', 200, ['query' => $options]);
+    }
+
     /**
      * @param array{name: string, email: string, password?: string, password_confirmation?: string} $input
      * @return array{id: string, invitation_status: string}
