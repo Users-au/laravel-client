@@ -14,11 +14,8 @@ Add Users.au OAuth routes, synchronize users into your application's model,
 and connect account management and coordinated sign-out.
 
 ```bash
-composer config repositories.usersau-laravel vcs https://github.com/Users-au/laravel-client
-composer require users-au/laravel-client:^3.3
+composer require users-au/laravel-client
 ```
-
-Packagist can lag behind the GitHub releases, so add the repository as shown.
 
 | 🔐 OAuth routes | 👤 Local users | 🎨 Your application |
 | --- | --- | --- |
