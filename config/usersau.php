@@ -11,6 +11,11 @@ return [
         'favicon_url' => null,
         'theme_color' => null,
     ],
+    'management' => [
+        'host' => env('USERSAU_HOST'),
+        'client_id' => env('USERSAU_MANAGEMENT_CLIENT_ID'),
+        'client_secret' => env('USERSAU_MANAGEMENT_CLIENT_SECRET'),
+    ],
     'routes_enabled' => true,
     'scopes' => ['openid', 'profile', 'email', 'preferences:read', 'preferences:write'],
     'after_login_url' => '/',

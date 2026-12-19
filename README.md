@@ -447,3 +447,17 @@ $logoutUrl = $client->logoutUrl($context);
 `links.home_url` is the Logo/Profile return destination. Optional `links.logout_url` is the destination after Auth sign-out (defaults to home). `redirect_uri` remains the exact OAuth callback. A direct visit to Auth login uses the tenant's configured default application login entry after authentication; do not configure that entry as an OAuth callback. Keep local logout CSRF-protected and clear the local session before redirecting to Auth.
 
 Version 3.0 enables PAR by default. Existing integrations can set `par_enabled=false` to retain their previous OAuth flow. Deploy the Auth account-context endpoint before adopting the new flow.
+
+## User Management API
+
+In the Users.au project, create a **Server application** and grant the operations this backend needs. Set `USERSAU_MANAGEMENT_CLIENT_ID` and `USERSAU_MANAGEMENT_CLIENT_SECRET` in the backend environment, with `USERSAU_HOST` pointing to the project's HTTPS identity origin. If your app has published `config/usersau.php`, add the package's `management` configuration block for explicit overrides.
+
+```php
+use Usersau\UsersauLaravelClient\Management\UserManagementClient;
+
+$users = app(UserManagementClient::class);
+$page = $users->listUsers(['status' => 'active', 'limit' => 25]);
+$created = $users->inviteUser(['name' => 'Sam Lee', 'email' => 'sam@example.com']);
+```
+
+Use the returned `next_cursor` to get the next page. The client also exposes `getUser`, `updateUser`, `blockUser`, `unblockUser`, and `resendInvitation`. Check `invitation_status` after creation. Keep the returned ID if email delivery fails so your application can resend the invitation. Each call obtains only the scope it needs. Failed requests throw `UserManagementException` with an HTTP status and any available error code, retry delay or invitation status. Check your own staff permissions before calling these methods from an HTTP route. [User Management API reference](https://docs.users.au/guide/api-reference#user-management)
