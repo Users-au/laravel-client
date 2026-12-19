@@ -35,7 +35,11 @@ class UserManagementClientTest extends TestCase
         Http::fake([
             self::HOST . '/oauth/token' => fn (Request $request) => Http::response($this->token(str_replace(':', '-', $request['scope']))),
             self::USERS . '?*' => Http::response(['data' => [], 'next_cursor' => '42']),
-            self::USERS . '/42' => Http::sequence()->push(['data' => ['id' => '42']])->pushStatus(204),
+            self::USERS . '/42/sign-ins?*' => Http::response(['data' => [['id' => '9', 'status' => 'failed']], 'next_cursor' => null]),
+            self::USERS . '/42/sessions' => Http::response(null, 204),
+            self::USERS . '/42' => fn (Request $request) => $request->method() === 'GET'
+                ? Http::response(['data' => ['id' => '42']])
+                : Http::response(null, 204),
             self::USERS . '/42/block' => Http::response(null, 204),
             self::USERS . '/42/unblock' => Http::response(null, 204),
             self::USERS . '/42/invitations' => Http::response(['invitation_status' => 'invitation_sent']),
@@ -50,9 +54,18 @@ class UserManagementClientTest extends TestCase
         $client->unblockUser('42');
         self::assertSame(['id' => '42', 'invitation_status' => 'invitation_failed'], $client->inviteUser(['name' => 'Sam', 'email' => 'sam@example.test']));
         self::assertSame('invitation_sent', $client->resendInvitation('42')['invitation_status']);
+        self::assertSame('failed', $client->listSignIns('42', ['limit' => 20])['data'][0]['status']);
+        $client->signOutUser('42');
+        $client->deleteUser('42');
 
         $tokenRequests = Http::recorded(fn (Request $request) => $request->url() === self::HOST . '/oauth/token');
-        self::assertSame(['users:read', 'users:write', 'users:block', 'users:invite'], $tokenRequests->map(fn (array $pair) => $pair[0]["scope"])->values()->all());
+        self::assertSame(['users:read', 'users:write', 'users:block', 'users:invite', 'users:delete'], $tokenRequests->map(fn (array $pair) => $pair[0]["scope"])->values()->all());
+        Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->url() === self::USERS . '/42/sessions'
+            && $request->hasHeader('Authorization', 'Bearer users-block'));
+        Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->url() === self::USERS . '/42'
+            && $request->hasHeader('Authorization', 'Bearer users-delete'));
+        Http::assertSent(fn (Request $request) => $request->url() === self::USERS . '/42/sign-ins?limit=20'
+            && $request->hasHeader('Authorization', 'Bearer users-read'));
         Http::assertSent(fn (Request $request) => $request->method() === 'PATCH'
             && $request->hasHeader('Authorization', 'Bearer users-write') && $request['name'] === 'Updated');
         Http::assertSent(fn (Request $request) => $request->url() === self::HOST . '/oauth/token'
