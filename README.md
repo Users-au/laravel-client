@@ -8,6 +8,8 @@
 
 [![Packagist](https://img.shields.io/packagist/v/users-au/laravel-client?style=flat-square)](https://packagist.org/packages/users-au/laravel-client) [![Downloads](https://img.shields.io/packagist/dt/users-au/laravel-client?style=flat-square)](https://packagist.org/packages/users-au/laravel-client) [![Checks](https://img.shields.io/github/actions/workflow/status/Users-au/laravel-client/tests.yml?branch=main&style=flat-square)](https://github.com/Users-au/laravel-client/actions/workflows/tests.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT) [![Issues](https://img.shields.io/github/issues/Users-au/laravel-client?style=flat-square)](https://github.com/Users-au/laravel-client/issues) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](https://github.com/Users-au/laravel-client/pulls)
 
+<img src="https://docs.users.au/images/integrations/laravel.svg" width="650" alt="Laravel application opening Users.au sign-in and returning to the dashboard">
+
 </div>
 
 Add Users.au OAuth routes, synchronize users into your application's model,
