@@ -40,6 +40,8 @@ class UserManagementClientTest extends TestCase
             self::USERS . '/42' => fn (Request $request) => $request->method() === 'GET'
                 ? Http::response(['data' => ['id' => '42']])
                 : Http::response(null, 204),
+            self::USERS . '/42/roles' => Http::response(null, 204),
+            self::HOST . '/api/management/v1/roles' => Http::response(['data' => [['key' => 'editor', 'permissions' => []]]]),
             self::USERS . '/42/block' => Http::response(null, 204),
             self::USERS . '/42/unblock' => Http::response(null, 204),
             self::USERS . '/42/invitations' => Http::response(['invitation_status' => 'invitation_sent']),
@@ -57,15 +59,19 @@ class UserManagementClientTest extends TestCase
         self::assertSame('failed', $client->listSignIns('42', ['limit' => 20])['data'][0]['status']);
         $client->signOutUser('42');
         $client->deleteUser('42');
+        self::assertSame('editor', $client->listRoles()[0]['key']);
+        $client->setUserRoles('42', ['editor']);
 
         $tokenRequests = Http::recorded(fn (Request $request) => $request->url() === self::HOST . '/oauth/token');
-        self::assertSame(['users:read', 'users:write', 'users:block', 'users:invite', 'users:delete'], $tokenRequests->map(fn (array $pair) => $pair[0]["scope"])->values()->all());
+        self::assertSame(['users:read', 'users:write', 'users:block', 'users:invite', 'users:delete', 'users:roles'], $tokenRequests->map(fn (array $pair) => $pair[0]["scope"])->values()->all());
         Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->url() === self::USERS . '/42/sessions'
             && $request->hasHeader('Authorization', 'Bearer users-block'));
         Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && $request->url() === self::USERS . '/42'
             && $request->hasHeader('Authorization', 'Bearer users-delete'));
         Http::assertSent(fn (Request $request) => $request->url() === self::USERS . '/42/sign-ins?limit=20'
             && $request->hasHeader('Authorization', 'Bearer users-read'));
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT' && $request->url() === self::USERS . '/42/roles'
+            && $request->hasHeader('Authorization', 'Bearer users-roles') && $request['roles'] === ['editor']);
         Http::assertSent(fn (Request $request) => $request->method() === 'PATCH'
             && $request->hasHeader('Authorization', 'Bearer users-write') && $request['name'] === 'Updated');
         Http::assertSent(fn (Request $request) => $request->url() === self::HOST . '/oauth/token'
