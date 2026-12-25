@@ -11,6 +11,7 @@ use InvalidArgumentException;
 class UserManagementClient
 {
     private const USERS_PATH = '/api/management/v1/users';
+    private const ROLES_PATH = '/api/management/v1/roles';
 
     /** @var array<string, array{token: string, validUntil: float}> */
     private array $grants = [];
@@ -27,7 +28,7 @@ class UserManagementClient
     }
 
     /**
-     * @param array{search?: string, status?: 'active'|'blocked'|'verified'|'unverified', limit?: int, cursor?: string} $options
+     * @param array{search?: string, status?: 'active'|'blocked'|'verified'|'unverified', role?: string, limit?: int, cursor?: string} $options
      * @return array{data: list<array<string, mixed>>, next_cursor: ?string}
      */
     public function listUsers(array $options = []): array
@@ -67,6 +68,26 @@ class UserManagementClient
     public function deleteUser(string $id): void
     {
         $this->request('users:delete', 'DELETE', $this->userPath($id), 204);
+    }
+
+    /**
+     * The roles a user of this project can have.
+     *
+     * @return list<array{key: string, name: string, description: ?string, permissions: list<string>}>
+     */
+    public function listRoles(): array
+    {
+        return $this->request('users:read', 'GET', self::ROLES_PATH, 200)['data'];
+    }
+
+    /**
+     * Replaces the user's roles. An empty list takes all of them away.
+     *
+     * @param list<string> $roles Role keys.
+     */
+    public function setUserRoles(string $id, array $roles): void
+    {
+        $this->request('users:roles', 'PUT', $this->userPath($id) . '/roles', 204, ['json' => ['roles' => array_values($roles)]]);
     }
 
     /**

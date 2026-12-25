@@ -474,6 +474,8 @@ $created = $users->inviteUser(['name' => 'Sam Lee', 'email' => 'sam@example.com'
 | `inviteUser(['name' => ..., 'email' => ...])` | `POST /api/management/v1/users` | `users:invite` |
 | `resendInvitation($id)` | `POST /api/management/v1/users/{id}/invitations` | `users:invite` |
 | `deleteUser($id)` | `DELETE /api/management/v1/users/{id}` | `users:delete` |
+| `listRoles()` | `GET /api/management/v1/roles` | `users:read` |
+| `setUserRoles($id, $roles)` | `PUT /api/management/v1/users/{id}/roles` | `users:roles` |
 
 ```php
 // Recent sign-ins, newest first
